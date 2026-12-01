@@ -1,10 +1,31 @@
-# SMX
+# SMX - Security Master eXtension
 
-**Security arsenal for Kiro — bug hunting, pentesting, and finding flaws in apps & web.**
+**Security arsenal for Kiro — bug hunting, pentesting, and finding flaws in apps & web.**  
+**NEW: Tech-First Scanning Methodology - Identify technologies before testing!**
 
 SMX merges two upstream skill sets into one Kiro-native bundle and adds the glue to use them:
 an orchestrator, a portable steering installer, deterministic terminal tooling, and a pentest
 **report generator that outputs HTML + PDF**.
+
+## 🚀 Tech-First Scanning (NEW FEATURE)
+
+SMX now performs **technology stack scanning FIRST** before any security testing:
+
+```bash
+# Run tech stack scanner
+python3 tools/tech_stack_scanner.py https://target.com
+
+# Output: Web server, frameworks, languages, CVEs, risk score
+# Result: Targeted testing plan based on actual technologies
+```
+
+**Benefits:**
+- ✅ **Efficient**: No wasted time on irrelevant tests
+- ✅ **Targeted**: Focus on framework-specific vulnerabilities  
+- ✅ **Informed**: Decisions based on actual tech stack
+- ✅ **Proactive**: Identify outdated components immediately
+
+**Detects:** Web servers, programming languages, JS/CSS frameworks, security headers, SSL/TLS config, and cross-references with known CVEs.
 
 - **97 skills** = 85 from [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter)
   (external web/API/red-team surface, 681 disclosed-report patterns) + 12 from

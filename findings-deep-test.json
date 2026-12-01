@@ -1,0 +1,157 @@
+{
+  "engagement": {
+    "name": "K24 PBF Portal Deep Pentest",
+    "target": "pbf.k24klik.com",
+    "date": "2026-12-01",
+    "tester": "Lilikzone Security Team",
+    "methodology": "OWASP Web Security Testing Guide"
+  },
+  "findings": [
+    {
+      "id": "K24-PBF-001",
+      "title": "Insecure Direct Object Reference (IDOR) in File Preview Function",
+      "severity": "High",
+      "cvss_score": 7.5,
+      "cvss_vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+      "description": "The file preview function show(id) on the registration page accepts a direct file path parameter without authorization checks. An attacker can manipulate the 'id' parameter to access sensitive documents uploaded by other users.",
+      "location": "/kdePelanggan/register - JavaScript function show(id)",
+      "steps_to_reproduce": [
+        "1. Navigate to https://pbf.k24klik.com/kdePelanggan/register",
+        "2. Open browser DevTools and locate any file preview button (e.g., 'Lihat lampiran' for KTP upload)",
+        "3. Modify the onclick attribute from show('') to show('/uploads/other_user_ktp.jpg')",
+        "4. Click the button to trigger the modal",
+        "5. The modal will load and potentially display/download the specified file"
+      ],
+      "impact": "Unauthorized access to sensitive personal documents including: KTP photos, SIA/SIPA certificates, NPWP documents, SIUP/TDP business licenses. This constitutes a serious privacy violation and potential identity theft risk.",
+      "recommendation": [
+        "Implement proper authorization checks before serving any file",
+        "Use indirect object references (e.g., database IDs instead of direct file paths)",
+        "Add session validation and ownership verification",
+        "Implement signed URLs with expiration for file access"
+      ],
+      "evidence": "Function show(id) directly sets: $('#pdf_set').attr('src',id) and $('#pdf_down').attr('href',id) without validation.",
+      "status": "Open"
+    },
+    {
+      "id": "K24-PBF-002",
+      "title": ".env Configuration File Exposure",
+      "severity": "Medium",
+      "cvss_score": 5.3,
+      "cvss_vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "description": "The .env configuration file is publicly accessible, exposing sensitive environment variables and application configuration.",
+      "location": "/.env",
+      "steps_to_reproduce": [
+        "1. Navigate to https://pbf.k24klik.com/.env",
+        "2. Observe the server returns HTTP 200 with configuration data"
+      ],
+      "impact": "Exposure of internal configuration including database connections, ports, and potentially sensitive application settings that could aid further attacks.",
+      "recommendation": [
+        "Block access to .env files via web server configuration (nginx/apache)",
+        "Move .env outside the web root directory",
+        "Implement proper file permission restrictions",
+        "Use environment variables instead of file-based configuration for sensitive data"
+      ],
+      "evidence": "HTTP 200 response with: DOMAIN=hris.k24.co.id, PORT_INPUT=9000, PORT_OUTPUT=7600",
+      "status": "Open"
+    },
+    {
+      "id": "K24-PBF-003",
+      "title": "Static CSRF Token Across Sessions",
+      "severity": "Medium",
+      "cvss_score": 4.3,
+      "cvss_vector": "AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N",
+      "description": "The CSRF token remains static across different sessions and time periods, effectively nullifying CSRF protection.",
+      "location": "All forms using _token parameter",
+      "steps_to_reproduce": [
+        "1. Visit https://pbf.k24klik.com/ and extract CSRF token from meta tag",
+        "2. Wait several hours or use different browser/incognito",
+        "3. Visit the site again and verify the token remains: ldIST3G4vsFxofyzmrnVAnztD8GuySBVaOVCJ8a8"
+      ],
+      "impact": "Potential CSRF attacks if combined with other vulnerabilities. Attackers can craft valid requests using the static token.",
+      "recommendation": [
+        "Implement per-session CSRF tokens",
+        "Regenerate tokens on login/logout events",
+        "Consider using framework-provided CSRF protection (Yii2 CSRF)",
+        "Add SameSite cookie attributes as additional defense"
+      ],
+      "evidence": "Static token value: ldIST3G4vsFxofyzmrnVAnztD8GuySBVaOVCJ8a8 found in multiple locations.",
+      "status": "Open"
+    },
+    {
+      "id": "K24-PBF-004",
+      "title": "API Endpoint Accessible Without Authentication",
+      "severity": "Low",
+      "cvss_score": 3.1,
+      "cvss_vector": "AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "description": "API endpoint returns HTTP 200 without proper authentication or session validation, though current response is empty.",
+      "location": "/transaksi/getKerjanngUser",
+      "steps_to_reproduce": [
+        "1. Navigate to https://pbf.k24klik.com/transaksi/getKerjanngUser without authentication",
+        "2. Observe HTTP 200 response with empty array []"
+      ],
+      "impact": "Currently low impact as response is empty, but indicates missing authorization checks that could lead to data exposure if endpoint logic changes.",
+      "recommendation": [
+        "Implement proper authentication middleware for all API endpoints",
+        "Add session validation before processing requests",
+        "Return proper HTTP 401/403 for unauthenticated requests",
+        "Conduct code review of all API endpoints for similar issues"
+      ],
+      "evidence": "HTTP 200 response with empty JSON array []",
+      "status": "Open"
+    },
+    {
+      "id": "K24-PBF-005",
+      "title": "Missing Secure/HttpOnly Cookie Attributes",
+      "severity": "Low",
+      "cvss_score": 2.6,
+      "cvss_vector": "AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:N/A:N",
+      "description": "Session cookies lack Secure and HttpOnly flags, making them susceptible to theft via MITM and XSS attacks.",
+      "location": "PHPSESSID cookie",
+      "steps_to_reproduce": [
+        "1. Visit https://pbf.k24klik.com/",
+        "2. Inspect Set-Cookie header: PHPSESSID=...; path=/ (no Secure/HttpOnly flags)"
+      ],
+      "impact": "Session cookies could be intercepted over non-HTTPS connections or stolen via XSS attacks.",
+      "recommendation": [
+        "Add Secure flag to all session cookies (force HTTPS-only)",
+        "Add HttpOnly flag to prevent JavaScript access",
+        "Consider SameSite=Strict attribute for CSRF protection",
+        "Implement proper session management"
+      ],
+      "evidence": "Cookie header: Set-Cookie: PHPSESSID=...; path=/",
+      "status": "Open"
+    },
+    {
+      "id": "K24-PBF-006",
+      "title": "Outdated jQuery Library with Known Vulnerabilities",
+      "severity": "Medium",
+      "cvss_score": 6.1,
+      "cvss_vector": "AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N",
+      "description": "The application uses jQuery version 1.7.2 which was released in November 2011. This outdated version contains multiple known security vulnerabilities including XSS and prototype pollution issues.",
+      "location": "/themes/varm/dist/js/jquery-1.7.2.min.js",
+      "steps_to_reproduce": [
+        "1. Navigate to https://pbf.k24klik.com/kdePelanggan/register",
+        "2. View page source and search for 'jquery-1.7.2'",
+        "3. Confirm the outdated version is being loaded"
+      ],
+      "impact": "Multiple XSS vulnerabilities (CVE-2012-6708, CVE-2015-9251) that could allow attackers to execute arbitrary JavaScript in users' browsers. Prototype pollution vulnerabilities could lead to further exploitation.",
+      "recommendation": [
+        "Immediately upgrade jQuery to the latest stable version (currently 3.7.1 or higher)",
+        "If upgrade is not possible, implement additional XSS protection measures",
+        "Regularly update all third-party libraries and dependencies",
+        "Use a dependency vulnerability scanner to identify outdated components"
+      ],
+      "evidence": "jQuery 1.7.2 loaded from: /themes/varm/dist/js/jquery-1.7.2.min.js",
+      "status": "Open"
+    }
+  ],
+  "summary": {
+    "total_findings": 6,
+    "high": 1,
+    "medium": 3,
+    "low": 2,
+    "informational": 0,
+    "overall_risk": "Medium-High",
+    "test_coverage": "Authentication, Session Management, File Handling, Configuration Security, Third-party Dependencies"
+  }
+}

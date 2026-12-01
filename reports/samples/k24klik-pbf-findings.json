@@ -1,0 +1,80 @@
+{
+  "engagement": {
+    "title": "External Web Penetration Test \u2014 pbf.k24klik.com",
+    "client": "K24",
+    "tester": "K24 Internal Security Team (Lead Pentester) \u2014 via SMX",
+    "date_start": "2026-12-01",
+    "date_end": "2026-12-01",
+    "classification": "CONFIDENTIAL \u2014 INTERNAL USE ONLY",
+    "scope": ["https://pbf.k24klik.com"],
+    "out_of_scope": [
+      "staging-recruitment.k24.co.id (internal network only, unreachable from tester host \u2014 not tested this engagement)",
+      "adminpbf.k24klik.com (referenced in CSP but not authorized this round)",
+      "hris.k24.co.id (observed via disclosed config value only, not tested)"
+    ],
+    "executive_summary": "A black-box, non-destructive external assessment of the public PBF (Pedagang Besar Farmasi) customer portal at pbf.k24klik.com was performed. Testing was limited to passive and low-impact active checks (no account creation, no order submission, no brute-force) per the agreed rules of engagement. Two findings were confirmed and validated against the SMX 7-Question Gate: an unauthenticated exposure of an application configuration file (/.env) revealing an internal backend hostname and service ports, and a CSRF token that is static/global across sessions and routes rather than being bound per-session \u2014 a real primitive, but not yet demonstrated as a complete exploitable chain and therefore reported at reduced severity pending further validation. One candidate signal (DNS resolving a different K24 host to a private IP) is noted as an observation, not a finding, because it could not be tested from the current network position. No credentials were exercised, no real customer or order data was accessed or modified, and no destructive or high-volume requests were sent.",
+    "methodology": "Testing followed the SMX 6-phase workflow (scope \u2192 recon \u2192 hunt \u2192 validate \u2192 capture \u2192 report). Recon was deterministic and low-touch: DNS/TLS fingerprinting, HTTP response-header review, a differential probe of common sensitive file paths (compared against a random-path baseline to avoid false positives from catch-all routing), HTTP method checks, and inspection of the login/registration/forgot-password forms actually served by the application. Every candidate finding was run through the 7-Question Validation Gate before inclusion; findings that could not clear Q6 (impact beyond \"technically possible\") were downgraded rather than reported at face value. CWE and OWASP WSTG references come from the SMX bundled knowledge base."
+  },
+  "findings": [
+    {
+      "id": "SMX-K24-001",
+      "title": "Unauthenticated exposure of application .env configuration file",
+      "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "asset": "https://pbf.k24klik.com/.env",
+      "cwe": "CWE-200 \u2014 Exposure of Sensitive Information to an Unauthorized Actor",
+      "owasp": "WSTG-CONF-01 \u2014 Network Infrastructure Configuration (OWASP WSTG)",
+      "status": "Open",
+      "description": "The path `/.env` at the web root returns HTTP 200 with a readable configuration file, with no authentication required. This is a genuine anomaly, not an artifact of catch-all routing: every other probed sensitive path (`.env.bak`, `.git/HEAD`, `composer.json`, `backup.zip`, a random non-existent path, etc.) consistently returned `302` (redirect to login) or `404`/`403`, while `/.env` alone returned `200` with `Content-Type: application/octet-stream` and a 54-byte body.",
+      "reproduction": [
+        "Baseline: `curl -skI https://pbf.k24klik.com/zzz_random_nonexistent_path` \u2192 `302 Moved Temporarily` (redirect to login, the application's default for unknown paths).",
+        "Target: `curl -skD- -o env_body https://pbf.k24klik.com/.env` \u2192 `200 OK`, `Content-Type: application/octet-stream`, `Content-Length: 54`, `Last-Modified: Tue, 30 Dec 2025 07:26:03 GMT`.",
+        "Inspect body: contains plaintext `DOMAIN=hris.k24.co.id`, `PORT_INPUT=9000`, `PORT_OUTPUT=7600`.",
+        "Confirmed stable and reproducible across repeated, independent requests (not a transient state)."
+      ],
+      "evidence": "Raw response body saved to `evidence/env_response.bin` (54 bytes). Decoded content: `DOMAIN=hris.k24.co.id`, `PORT_INPUT=9000`, `PORT_OUTPUT=7600`. No credentials, API keys, or database passwords were present in this particular file \u2014 the disclosure is limited to an internal hostname and two port numbers.",
+      "impact": "An unauthenticated attacker learns the existence and hostname of an internal backend system (`hris.k24.co.id`, apparently K24's HR/HRIS system) and two non-standard service ports (9000, 7600) associated with this application's integration with it. This is reconnaissance-grade information: it does not grant direct access, but it maps internal infrastructure and integration points that would otherwise not be guessable from the outside, and it confirms the web server is serving the application's `.env` file from a publicly reachable path \u2014 a webroot/deployment misconfiguration that, on a different deployment or after a future config change, could expose actual secrets (database credentials, API keys, signing keys) through the exact same path. Severity is kept at Low/Medium rather than Critical because this specific file does not itself contain exploitable credentials.",
+      "remediation": "1) Immediately block web-server access to dotfiles and `.env` specifically (e.g. nginx `location ~ /\\.(?!well-known) { deny all; }`) \u2014 this should be a global server-block rule, not route-specific. 2) Move `.env` (and any config files) outside the public document root entirely; the application should read it from a path the web server cannot serve. 3) Rotate/review whether any other environment file on this host or siblings (`adminpbf.k24klik.com`, etc.) is similarly exposed \u2014 recommend a one-time sweep. 4) Add this check to CI/CD or periodic external monitoring so a regression is caught automatically.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/200.html",
+        "https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/01-Network_Infrastructure_Configuration"
+      ]
+    },
+    {
+      "id": "SMX-K24-002",
+      "title": "CSRF token is static/global rather than bound to session (primitive confirmed, exploitable chain not yet demonstrated)",
+      "severity": "Low",
+      "asset": "https://pbf.k24klik.com/ (login, forgotPassword, and register forms)",
+      "cwe": "CWE-352 \u2014 Cross-Site Request Forgery",
+      "owasp": "WSTG-APIT-05 \u2014 Testing API Authentication Mechanisms (OWASP WSTG) \u2014 CSRF-defense clause",
+      "status": "Open \u2014 reported as a primitive; NOT validated as a complete exploit chain",
+      "description": "The hidden `_token` / `csrf-token` value emitted on the login page is identical across three independently established sessions (distinct `PHPSESSID` cookies, separate cookie jars), remains unchanged after a 20-second delay, and is identical on the unrelated `/kdePelanggan/forgotPassword` page as well. `Cache-Control: no-store, no-cache` is set, ruling out edge/CDN caching as the explanation. This indicates the token is generated once as an application-wide (or very long-lived) value rather than per-session/per-request, which is the opposite of how a CSRF token is supposed to work.",
+      "reproduction": [
+        "Request `GET /` three times with three separate, fresh cookie jars \u2192 three distinct `PHPSESSID` values but the identical `_token` value (`ldIST3G4vs...`) in all three.",
+        "Re-request `GET /` after a 20-second wait \u2192 same token value again.",
+        "Request `GET /kdePelanggan/forgotPassword` (a different route entirely) \u2192 same token value again.",
+        "Confirmed `Cache-Control: no-store, no-cache, must-revalidate` on every response, ruling out HTTP caching as the cause."
+      ],
+      "evidence": "Three cookie jars with distinct PHPSESSID values, each paired with the identical `_token=ldIST3G4vsFxofyzmrnVAnztD8GuySBVaOVCJ8a8`; same token observed on the login and forgotPassword pages. Raw curl transcripts retained in engagement notes.",
+      "impact": "This is reported as a confirmed PRIMITIVE, not a demonstrated exploit: a per-session-bound, unpredictable CSRF token is the control that is supposed to prevent an attacker from forging authenticated state-changing requests on a victim's behalf. A statically-reused token weakens that control in principle. However, per the SMX 7-Question Gate, standalone CSRF without a demonstrated end-to-end chain to a sensitive state-changing action (e.g. actually changing a logged-in victim's password or email via a cross-site form using this token) does not meet the bar for a High/Critical claim, and this engagement's rules of engagement did not permit creating/using a real victim session to complete that chain. This finding is intentionally reported at Low/Informational severity with an explicit chain-required caveat, rather than overstated, to avoid a false-positive Critical/High claim.",
+      "remediation": "1) Verify server-side why the CSRF token generator is not varying per session \u2014 common causes: token value cached at the framework/response layer, a misconfigured session-store read before the token is (re)issued, or the token intentionally tied to a fixed secret instead of session state. 2) Regenerate the token per session (and ideally per sensitive form render) using a cryptographically random value bound to the session identifier. 3) Before closing this item, run a follow-up authorized test with a disposable test account to attempt the full chain (cross-site form that performs a sensitive action using a captured static token) and re-score severity based on that result.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/352.html",
+        "https://wstg.owasp.org/latest/16-API_Testing/05-Testing_API_Authentication_Mechanisms"
+      ]
+    },
+    {
+      "id": "SMX-K24-OBS-01",
+      "title": "Observation (not a finding): cookies lack Secure/HttpOnly/SameSite attributes",
+      "severity": "None",
+      "asset": "https://pbf.k24klik.com/ (PHPSESSID, cart_key cookies)",
+      "cwe": "",
+      "owasp": "",
+      "status": "Informational \u2014 recorded per Never-Submit List discipline, not reported as a standalone finding",
+      "description": "`PHPSESSID` and `cart_key` are set without `Secure`, `HttpOnly`, or `SameSite` attributes, despite the site being served entirely over HTTPS with HSTS enabled. Per the SMX triage-validation Never-Submit List, \"Missing HttpOnly / Secure cookie flags alone\" is explicitly excluded from standalone reporting \u2014 it is recorded here only as supporting context for SMX-K24-002 (a missing SameSite attribute is one contributing factor in CSRF exposure, though not the root cause identified above) and as a low-cost hardening recommendation, not as a scored finding.",
+      "reproduction": "n/a \u2014 informational only, see SMX-K24-002 for the related scored finding.",
+      "impact": "n/a \u2014 recorded for completeness and remediation convenience only.",
+      "remediation": "Add `Secure`, `HttpOnly`, and `SameSite=Lax` (or `Strict` where workflow allows) to both cookies as defense-in-depth alongside the CSRF-token fix in SMX-K24-002.",
+      "references": []
+    }
+  ]
+}
