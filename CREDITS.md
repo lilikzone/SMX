@@ -30,5 +30,18 @@ remain available under their original terms; this file and the per-skill source 
 attribution. If you redistribute SMX or run it as a network service, comply with AGPL-3.0: keep the
 license and these notices, and make the corresponding source available.
 
-The SMX-original files (`tools/gen_steering.py`, `tools/smx_report.py`, `steering/00-smx-*.md`,
-installers, docs) are offered under AGPL-3.0 as part of this combined work.
+The SMX-original files (`tools/gen_steering.py`, `tools/smx_report.py`, `tools/kb.py`,
+`steering/00-smx-*.md`, `steering/01-smx-*.md`, installers, docs) are offered under AGPL-3.0 as
+part of this combined work.
+
+## Knowledge pack (separate licensing — NOT AGPL-3.0)
+
+`knowledge/data/` (CWE, OWASP WSTG, MITRE ATT&CK), vendored from ARTEX, is distributed under the
+sources' own terms, **not** AGPL-3.0. See [`knowledge/NOTICE`](knowledge/NOTICE) and
+`knowledge/licenses/`:
+
+- **MITRE ATT&CK** — © The MITRE Corporation, reproduced with permission (`knowledge/licenses/ATTACK-LICENSE.txt`).
+- **MITRE CWE** — © The MITRE Corporation, reproduced with permission (`knowledge/licenses/CWE-TERMS.txt`).
+- **OWASP WSTG** — © OWASP Foundation, CC-BY-SA-4.0; descriptions shortened, ids/names/references unchanged (`knowledge/licenses/WSTG-LICENSE.txt`).
+
+Keep the NOTICE and license files when redistributing.

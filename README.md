@@ -78,7 +78,16 @@ python3 scripts/cbh.py recon example.com        # passive recon + live-host prob
 python3 scripts/cbh.py classify "https://api.example.com/v1/users/42?next=…"   # URL -> skills
 python3 scripts/cbh.py triage findings/x.md     # 7-Question Gate
 python3 engine/engine.py --scope engagement.json             # deterministic attack-surface map ($0)
+python3 tools/kb.py cwe CWE-89                   # knowledge lookup: CWE / WSTG / ATT&CK
 ```
+
+## Knowledge base (CWE · OWASP WSTG · MITRE ATT&CK)
+
+`knowledge/data/` bundles 956 CWE weaknesses, 133 OWASP WSTG test cases, and 706 MITRE ATT&CK
+techniques for classifying and mapping findings (feeds the `cwe`/`owasp` fields in reports). Query
+it with `tools/kb.py`. These datasets keep their **own licenses** (MITRE permission / OWASP
+CC-BY-SA-4.0) — see [`knowledge/NOTICE`](knowledge/NOTICE) and `knowledge/licenses/`; they are
+**not** under SMX's AGPL-3.0.
 
 The `engine --hunt` agent path expects the Claude CLI and is optional; the map works without it.
 

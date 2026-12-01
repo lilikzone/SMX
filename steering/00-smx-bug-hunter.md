@@ -100,6 +100,9 @@ Runnable, LLM-free terminal tools ship alongside the skills:
   optional — the map works without it).
 - **`python3 tools/smx_report.py <findings.json> --out reports/out`** — turn validated findings
   into a professional pentest report in **HTML + PDF** (CVSS 3.1 scored, severity-sorted).
+- **`python3 tools/kb.py cwe|wstg|attack|all <id-or-keywords>`** — look up CWE weaknesses (956),
+  OWASP WSTG test cases (133), and MITRE ATT&CK techniques (706) to classify/map findings. See
+  `skill-smx-knowledge`.
 - **`python3 tools/gen_steering.py`** — regenerate the self-contained `skill-*` steering after
   editing any skill.
 
