@@ -1,0 +1,70 @@
+{
+  "engagement": {
+    "title": "Web Application Penetration Test — Acme Store",
+    "client": "Acme Corp",
+    "tester": "lilikzone (SMX)",
+    "date_start": "2026-05-10",
+    "date_end": "2026-05-14",
+    "classification": "CONFIDENTIAL",
+    "scope": ["https://app.acme.example", "https://api.acme.example", "*.acme.example"],
+    "out_of_scope": ["https://blog.acme.example", "third-party SSO providers"],
+    "executive_summary": "Acme Corp authorized a five-day black-box assessment of its customer web application and API. Testing identified three exploitable issues, including an IDOR that exposes other customers' orders and a reflected XSS in the search endpoint. All findings were validated against live, in-scope assets and are remediable with standard controls. No destructive actions were performed and no production data was exfiltrated beyond the minimum needed to prove impact.",
+    "methodology": "Black-box testing followed the SMX 6-phase workflow. Recon used passive subdomain enumeration and JS-bundle endpoint mining; each candidate finding passed the 7-question validation gate before inclusion. Severity is scored with CVSS 3.1. Techniques map to OWASP WSTG and the OWASP Top 10 2021."
+  },
+  "findings": [
+    {
+      "id": "SMX-001",
+      "title": "IDOR exposes other customers' orders",
+      "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+      "asset": "https://api.acme.example/v1/orders/{id}",
+      "cwe": "CWE-639",
+      "owasp": "A01:2021 — Broken Access Control",
+      "status": "Open",
+      "description": "The order-detail endpoint returns any order by numeric `id` without verifying that the order belongs to the authenticated user. A low-privileged customer account can read arbitrary orders by incrementing the identifier.",
+      "reproduction": [
+        "Log in as attacker account A and capture the session cookie.",
+        "Request `GET /v1/orders/10432` (an order belonging to victim B) with A's session.",
+        "Observe a 200 response containing B's name, shipping address, and line items."
+      ],
+      "evidence": "Response body for /v1/orders/10432 returned victim B's full name and address while authenticated as account A (PII redacted in the attached screenshot `smx-001-idor.png`).",
+      "impact": "Any authenticated customer can enumerate and read every order in the system, exposing names, postal addresses, and purchase history of all customers — a mass PII disclosure.",
+      "remediation": "Enforce object-level authorization server-side: scope every order lookup to the authenticated user's ID (or an explicit ACL check). Do not rely on unguessable IDs.",
+      "references": [
+        "https://owasp.org/Top10/A01_2021-Broken_Access_Control/",
+        "https://cwe.mitre.org/data/definitions/639.html"
+      ]
+    },
+    {
+      "id": "SMX-002",
+      "title": "Reflected XSS in product search",
+      "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+      "asset": "https://app.acme.example/search?q=",
+      "cwe": "CWE-79",
+      "owasp": "A03:2021 — Injection",
+      "status": "Open",
+      "description": "The `q` parameter is reflected into the search-results page without output encoding, allowing arbitrary JavaScript execution in the victim's browser.",
+      "reproduction": [
+        "Browse to `https://app.acme.example/search?q=<script>alert(document.domain)</script>`.",
+        "Observe the script executes in the page context."
+      ],
+      "evidence": "`alert(document.domain)` fired showing `app.acme.example` (screenshot `smx-002-xss.png`).",
+      "impact": "An attacker can craft a link that, when opened by a logged-in user, runs script in the application origin — enabling session-token theft or actions on the victim's behalf.",
+      "remediation": "Context-aware output encoding on all reflected parameters; add a strict Content-Security-Policy as defense in depth.",
+      "references": ["https://owasp.org/www-community/attacks/xss/"]
+    },
+    {
+      "id": "SMX-003",
+      "title": "Verbose stack trace on malformed JSON",
+      "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "asset": "https://api.acme.example/v1/checkout",
+      "cwe": "CWE-209",
+      "owasp": "A05:2021 — Security Misconfiguration",
+      "status": "Open",
+      "description": "Posting malformed JSON to the checkout endpoint returns a full framework stack trace disclosing library versions and internal file paths.",
+      "reproduction": ["Send `POST /v1/checkout` with body `{\"items\":`.", "Observe a 500 with a full traceback."],
+      "impact": "Leaks internal structure (framework, versions, paths) that aids targeting of further attacks.",
+      "remediation": "Disable debug mode in production; return a generic error body and log details server-side.",
+      "references": ["https://cwe.mitre.org/data/definitions/209.html"]
+    }
+  ]
+}

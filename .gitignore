@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# engine / cbh runtime output
+recon/
+.bughunter-engagements/
+*.log
+
+# generated reports (keep the samples)
+reports/*.html
+reports/*.pdf
+!reports/samples/**
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
