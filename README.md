@@ -27,6 +27,52 @@ python3 tools/tech_stack_scanner.py https://target.com
 
 **Detects:** Web servers, programming languages, JS/CSS frameworks, security headers, SSL/TLS config, and cross-references with known CVEs.
 
+## 🏢 ENTERPRISE & RED TEAM CAPABILITIES (NEW!)
+
+SMX now includes comprehensive enterprise security assessment capabilities:
+
+### Cloud Security Assessment
+```bash
+# AWS security scan
+python3 tools/cloud_scanner.py --provider aws
+
+# Azure security scan  
+python3 tools/cloud_scanner.py --provider azure
+
+# GCP security scan
+python3 tools/cloud_scanner.py --provider gcp
+
+# Auto-detect cloud provider
+python3 tools/cloud_scanner.py --auto-detect
+```
+
+### Enterprise Security Modules
+```bash
+# Full enterprise assessment
+python3 tools/smx_enterprise.py full --target <network>
+
+# Active Directory assessment
+python3 tools/smx_enterprise.py ad --domain <domain>
+
+# Network security assessment
+python3 tools/smx_enterprise.py network --target <host>
+
+# Container/Kubernetes assessment
+python3 tools/smx_enterprise.py container --kubeconfig <file>
+
+# CI/CD pipeline assessment
+python3 tools/smx_enterprise.py cicd --url <jenkins_url>
+```
+
+### Enterprise Features:
+✅ **Cloud Security**: AWS, Azure, GCP IAM, storage, configuration auditing
+✅ **Active Directory**: Reconnaissance, exploitation, persistence techniques
+✅ **Network Security**: VPN appliances, network devices, segmentation testing
+✅ **Container Security**: Kubernetes, Docker security assessment
+✅ **CI/CD Security**: Jenkins, GitHub Actions, GitLab pipeline testing
+✅ **Defense Evasion**: AMSI bypass, ETW bypass, process hiding techniques
+✅ **Enterprise Reporting**: MITRE ATT&CK mapping, executive summaries
+
 - **97 skills** = 85 from [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter)
   (external web/API/red-team surface, 681 disclosed-report patterns) + 12 from
   [ARTEX](https://github.com/BaaRai/ARTEX) (binary reverse-engineering, deep source audit,
